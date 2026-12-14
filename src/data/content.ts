@@ -1,14 +1,19 @@
 export const site = {
   name: "Ahmed Bernous",
-  title: "Full Stack Software Engineer",
+  title: "Independent Software Engineer",
   tagline:
-    "I ship full-stack products — ERP platforms, marketplaces, and apps that stay up in production.",
+    "I build reliable software, solve complex engineering problems, and help businesses turn ideas into production-ready products.",
+  description:
+    "Ahmed Bernous is an independent full-stack software engineer. He builds web applications, backend systems and APIs, ERP platforms and marketplaces that run in production.",
   email: "bernousahmed51@gmail.com",
   linkedin: "https://www.linkedin.com/in/ahmed-bernous-08703025a",
   linkedinRecommendations:
     "https://www.linkedin.com/in/ahmed-bernous-08703025a/details/recommendations/",
   github: "https://github.com/ahmedbernous21",
-  url: "https://ahmedbernous.tech",
+  url: "https://ahmedbernous.com",
+  upwork:
+    "https://www.upwork.com/services/product/development-it-your-vibe-coded-app-transformed-into-a-production-ready-application-2129202994550226123",
+  aiService: "https://ai.ahmedbernous.com/",
   cv: "/Ahmed_Bernous_CV.pdf",
 } as const;
 
@@ -21,7 +26,7 @@ export const metrics = [
 export const about = {
   headline: "I build products that hold up in production.",
   intro:
-    "Full-stack engineer working across ERP platforms, business workflows, marketplaces and mobile. I take features from a business requirement to production, and I own the product end to end when it's mine.",
+    "I'm a full-stack software engineer. I design backends and APIs, build the frontends people use, model the data underneath and connect it to the other systems a business runs on. Most of my work starts with a company that has an operational or technical problem, and ends with software their team relies on every day.",
   journey: [
     "Started in Computer Science at the University of Skikda, then joined Bricoram as one of three developers under Younes Chaoui. We scaled a marketplace to 200K+ users and 100K+ app downloads across iOS, Android, web, and PWA.",
     "That stretch covered full-stack, DevOps, performance, and shipping against real business pressure. After Bricoram I moved into freelance and contract work — owning projects from requirements to deployment.",
@@ -403,9 +408,56 @@ export const testimonials = [
   },
 ] as const;
 
+export const services = [
+  {
+    id: "fullstack",
+    title: "Full-Stack Web Application Development",
+    description:
+      "New web applications or new features, from requirements and data model to deployment. React, Angular or Vue on the front; Django or NestJS behind it.",
+    cta: { label: "Discuss a project", href: "#contact" },
+  },
+  {
+    id: "backend",
+    title: "Backend & API Engineering",
+    description:
+      "APIs, business logic, permissions and background jobs that stay understandable as the product grows.",
+    cta: { label: "Discuss a project", href: "#contact" },
+  },
+  {
+    id: "ai",
+    title: "AI Application Productionization",
+    description:
+      "Built your app with Lovable, Bolt, Replit or Cursor? I make it secure, maintainable and ready for real users.",
+    cta: { label: "See the dedicated service", href: "https://ai.ahmedbernous.com/" },
+    featured: true,
+  },
+  {
+    id: "fixes",
+    title: "Bug Fixing & Performance Optimization",
+    description:
+      "Finding the real cause of production issues, and fixing slow pages, queries and releases that break things.",
+    cta: { label: "Describe the issue", href: "#contact" },
+  },
+  {
+    id: "data",
+    title: "Database Design & Integrations",
+    description:
+      "PostgreSQL schemas, migrations and reporting, plus integrations with CRMs like Zoho, payments like Stripe and third-party APIs.",
+    cta: { label: "Discuss a project", href: "#contact" },
+  },
+  {
+    id: "consulting",
+    title: "Technical Consulting",
+    description:
+      "A second opinion on architecture, a codebase review, or help planning what to build first.",
+    cta: { label: "Book a call", href: "#contact" },
+  },
+] as const;
+
 export const navLinks = [
   { href: "#recommendations", label: "Recs" },
   { href: "#work", label: "Work" },
+  { href: "#services", label: "Services" },
   { href: "#about", label: "About" },
   { href: "#experience", label: "Experience" },
   { href: "#contact", label: "Contact" },

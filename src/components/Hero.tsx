@@ -2,6 +2,8 @@ import { ArrowUpRight, Download } from "lucide-react";
 import { metrics, site } from "@/data/content";
 import { Button, Container } from "@/components/ui";
 import { IconGithub, IconLinkedin } from "@/components/icons";
+import { BookingLink } from "@/components/BookingLink";
+import { Mail } from "lucide-react";
 
 export function Hero() {
   return (
@@ -10,14 +12,14 @@ export function Hero() {
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(ellipse 70% 50% at 80% 0%, rgba(62,207,207,0.08), transparent 55%), radial-gradient(ellipse 50% 40% at 10% 80%, rgba(62,207,207,0.04), transparent 50%)",
+            "radial-gradient(ellipse 70% 50% at 80% 0%, rgba(31,79,216,0.07), transparent 55%), radial-gradient(ellipse 50% 40% at 10% 80%, rgba(31,79,216,0.04), transparent 50%)",
         }}
         aria-hidden
       />
 
       <Container>
         <p className="mono-label rise mb-6">
-          Full-stack · Remote · Available
+          Independent · Remote · Available for projects
         </p>
 
         <h1 className="display rise rise-delay-1 text-fg mb-6 max-w-4xl">
@@ -25,14 +27,18 @@ export function Hero() {
           <span className="cursor-blink" aria-hidden />
         </h1>
 
+        <p className="rise rise-delay-1 mb-4 text-xl font-medium tracking-tight text-fg md:text-2xl">
+          {site.title}
+        </p>
+
         <p className="rise rise-delay-2 max-w-xl text-lg leading-relaxed text-fg-muted md:text-xl">
           {site.tagline}
         </p>
 
         <div className="rise rise-delay-3 mt-10 flex flex-wrap items-center gap-3">
-          <Button href="#work">Selected work</Button>
-          <Button href="#recommendations" variant="line">
-            Recommendations
+          <Button href="#work">Explore my work</Button>
+          <Button href="#contact" variant="line">
+            Let&apos;s work together
           </Button>
           <a href={site.cv} download className="btn btn-line">
             <Download size={15} strokeWidth={1.75} aria-hidden />
@@ -57,8 +63,30 @@ export function Hero() {
             >
               <IconLinkedin width={18} height={18} />
             </a>
+            <a
+              href={site.upwork}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[13px] font-medium text-fg-muted transition-colors hover:text-accent"
+            >
+              Upwork
+            </a>
+            <a
+              href={`mailto:${site.email}`}
+              data-cta="hero"
+              className="text-fg-muted transition-colors hover:text-accent"
+              aria-label={`Email ${site.email}`}
+            >
+              <Mail size={18} strokeWidth={1.75} />
+            </a>
           </div>
         </div>
+
+        <p className="rise rise-delay-3 mt-5 text-sm text-fg-muted">
+          <BookingLink location="hero" className="link-accent font-medium">
+            Or book a free 20-minute call →
+          </BookingLink>
+        </p>
 
         <dl className="rise rise-delay-3 mt-16 grid grid-cols-1 gap-6 border-t border-line pt-8 sm:grid-cols-3">
           {metrics.map((m) => (

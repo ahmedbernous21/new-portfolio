@@ -20,7 +20,7 @@ export function Header() {
     <header
       className={`fixed top-0 z-40 w-full transition-colors duration-300 ${
         scrolled || open
-          ? "border-b border-line bg-[rgba(7,14,24,0.92)] backdrop-blur-md"
+          ? "border-b border-line bg-[rgba(247,246,242,0.92)] backdrop-blur-md"
           : "border-b border-transparent"
       }`}
     >
@@ -47,8 +47,8 @@ export function Header() {
           >
             CV
           </a>
-          <a href={`mailto:${site.email}`} className="btn btn-solid text-[13px] !py-1.5 !px-3">
-            Email
+          <a href="#contact" className="btn btn-solid text-[13px] !py-1.5 !px-3">
+            Let&apos;s talk
           </a>
         </nav>
 
@@ -56,6 +56,7 @@ export function Header() {
           type="button"
           className="p-2 text-fg md:hidden"
           onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}
         >
           {open ? <X size={20} strokeWidth={1.75} /> : <Menu size={20} strokeWidth={1.75} />}
@@ -88,11 +89,11 @@ export function Header() {
             </li>
             <li className="pt-2">
               <a
-                href={`mailto:${site.email}`}
+                href="#contact"
                 className="btn btn-solid w-full justify-center"
                 onClick={() => setOpen(false)}
               >
-                Email
+                Let&apos;s talk
               </a>
             </li>
           </ul>

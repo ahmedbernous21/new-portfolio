@@ -6,7 +6,7 @@ export function Skills() {
     <section id="skills" className="py-[var(--section-gap)]">
       <Container>
         <SectionHead
-          index="05"
+          index="06"
           label="Skills"
           title="Tools I reach for"
         />

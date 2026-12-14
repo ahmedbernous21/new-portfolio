@@ -6,7 +6,7 @@ export function Experience() {
     <section id="experience" className="py-[var(--section-gap)]">
       <Container>
         <SectionHead
-          index="04"
+          index="05"
           label="Experience"
           title="Where I've shipped"
           description="Roles across ERP platforms, business workflow systems, marketplaces, and contract product work."
