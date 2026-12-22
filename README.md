@@ -35,3 +35,10 @@ This site is the main portfolio at **https://ahmedbernous.com**. The AI app serv
 - **Booking:** Cal.com overlay, loaded on first click. Set `NEXT_PUBLIC_CAL_LINK`; until then booking buttons are hidden.
 
 Environment variables are listed in `.env.example`. Set them in Vercel (project `ahmedbernous`) and redeploy; `NEXT_PUBLIC_*` values are baked in at build time.
+
+## The landscape
+
+`src/scene/dunes.ts` draws the fixed canvas behind the hero, story and contact sections (plain WebGL2, no library).
+`public/scene/ahmed.png` holds the distance field of the word أحمد, set in Aref Ruqaa Bold (SIL OFL).
+Story copy lives in `story` in `src/data/content.ts`. Without WebGL2 the page falls back to flat backgrounds,
+and with reduced motion the scene only changes on scroll.

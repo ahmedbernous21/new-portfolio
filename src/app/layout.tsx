@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { experience, site } from "@/data/content";
 import { Tracking } from "@/components/Tracking";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const host = localFont({
+  src: "../fonts/host-grotesk-latin-wght-normal.woff2",
+  variable: "--font-host",
+  weight: "300 800",
+  display: "swap",
 });
 
 const title = `${site.name} — ${site.title}`;
@@ -65,9 +62,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full scroll-smooth`}
+      className={host.variable}
+      data-scroll-behavior="smooth"
     >
-      <body className="min-h-full flex flex-col font-sans antialiased">
+      <body>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}

@@ -17,10 +17,11 @@ export const site = {
   cv: "/Ahmed_Bernous_CV.pdf",
 } as const;
 
+/** Only things I built myself. Client and employer numbers belong in the project entries. */
 export const metrics = [
-  { value: "200K+", label: "Users at Bricoram" },
-  { value: "100K+", label: "App downloads" },
-  { value: "20+", label: "ERP deployments" },
+  { value: "12", label: "Modules in Nadhim, my school ERP" },
+  { value: "88", label: "Sourced reminders in my Chrome extension" },
+  { value: "4", label: "Social feeds it replaces" },
 ] as const;
 
 export const about = {
@@ -184,6 +185,7 @@ export type FeaturedProject = {
   scope: readonly string[];
   stack?: readonly string[];
   mark: { type: "image"; src: string; alt: string } | { type: "text"; text: string };
+  shot?: { src: string; alt: string; width: number; height: number };
   links: readonly ProjectLink[];
   note?: string;
   caseStudy?: CaseStudy;
@@ -209,6 +211,7 @@ export const featuredProjects: readonly FeaturedProject[] = [
     ],
     stack: ["Django", "DRF", "Angular", "PostgreSQL", "Cypress"],
     mark: { type: "image", src: "/projects/nadhim.jpg", alt: "Nadhim logo" },
+    shot: { src: "/projects/nadhim-site.webp", alt: "The Nadhim website, showing parents' payments for the month", width: 1389, height: 868 },
     links: [{ label: "nadhim.org", href: "https://nadhim.org" }],
     caseStudy: {
       problem:
@@ -286,6 +289,7 @@ export const featuredProjects: readonly FeaturedProject[] = [
     ],
     stack: ["Angular", "Django", "Docker", "GitLab CI/CD", "AWS", "Cypress", "Pytest"],
     mark: { type: "text", text: "BR" },
+    shot: { src: "/projects/bricoram-site.webp", alt: "The Bricoram home page", width: 1389, height: 868 },
     links: [{ label: "bricoram.com", href: "https://bricoram.com/" }],
     caseStudy: {
       problem:
@@ -372,6 +376,8 @@ export const testimonials = [
     featured: true,
     quote:
       "I had the pleasure of working with Ahmed during his time as a Junior Developer, and I highly recommend him. Ahmed consistently demonstrated strong responsiveness and a proactive attitude in his work. He quickly adapted to both low-code and no-code environments, showing impressive flexibility and problem-solving skills. His ability to understand requirements and translate them into practical solutions made him a valuable contributor to our team. He played a key role in supporting and improving internal automation processes, helping streamline workflows and increase efficiency. Ahmed approaches tasks with reliability, attention to detail, and a genuine willingness to learn and improve.",
+    excerpt:
+      "He played a key role in supporting and improving internal automation processes, helping streamline workflows and increase efficiency.",
     author: "Glyn Keachie",
     role: "Leadership Systems & Operational Performance",
     company: "Glyn Keachie Advisory",
@@ -385,6 +391,8 @@ export const testimonials = [
     featured: false,
     quote:
       "I worked with Ahmed for 2 years, and he always showed great dedication and resilience. He faces every challenge with patience and positivity, and always finds solutions, no matter how complex. I was impressed by how fast he grew. He learns quickly, adapts easily, and made strong progress in a short time. Ahmed will be a real asset to any team.",
+    excerpt:
+      "He faces every challenge with patience and positivity, and always finds solutions, no matter how complex.",
     author: "Younes Chaoui",
     role: "CEO",
     company: "Bricoram",
@@ -398,6 +406,8 @@ export const testimonials = [
     featured: false,
     quote:
       "I highly recommend working with Ahmed for development requirements. He is available, present, effective and reliable. I've had great joy working with Ahmed, and peace knowing I'm working with someone I can trust to deliver on the requirements.",
+    excerpt:
+      "I've had great joy working with Ahmed, and peace knowing I'm working with someone I can trust to deliver on the requirements.",
     author: "Jose Muniz",
     role: "Director",
     company: "GrowthTech Development House",
@@ -454,11 +464,26 @@ export const services = [
   },
 ] as const;
 
+/** The three states of the landscape, told while it changes. */
+export const story = [
+  {
+    title: "It starts as a drawing",
+    body: "I learn how your business actually works, then map the data, the rules and the people before I write code.",
+  },
+  {
+    title: "Then it becomes solid ground",
+    body: "Database, backend, frontend and integrations, built and deployed by the same engineer you talk to.",
+  },
+  {
+    title: "Then people move in",
+    body: "The real test is daily use. A kindergarten in Azzaba, Skikda, tracks attendance and payments with Nadhim, the product I built.",
+  },
+] as const;
+
 export const navLinks = [
-  { href: "#recommendations", label: "Recs" },
   { href: "#work", label: "Work" },
+  { href: "#recommendations", label: "Recommendations" },
   { href: "#services", label: "Services" },
   { href: "#about", label: "About" },
-  { href: "#experience", label: "Experience" },
   { href: "#contact", label: "Contact" },
 ] as const;
