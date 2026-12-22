@@ -17,11 +17,10 @@ export const site = {
   cv: "/Ahmed_Bernous_CV.pdf",
 } as const;
 
-/** Only things I built myself. Client and employer numbers belong in the project entries. */
 export const metrics = [
-  { value: "12", label: "Modules in Nadhim, my school ERP" },
-  { value: "88", label: "Sourced reminders in my Chrome extension" },
-  { value: "4", label: "Social feeds it replaces" },
+  { value: "4+", label: "Years building software" },
+  { value: "15+", label: "Clients worked with" },
+  { value: "100%", label: "Job Success on Upwork" },
 ] as const;
 
 export const about = {
