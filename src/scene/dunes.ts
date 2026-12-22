@@ -1,17 +1,15 @@
 /**
- * Algeria, behind the hero, story and contact sections.
+ * The dune field behind the hero, story and contact sections.
  *
- * The relief, coastline, border, towns and main roads are real (see README for sources),
- * with height exaggerated. The word "أحمد" is raised out of the Sahara as dunes.
- * Everything is baked once on the GPU into two maps; each frame then draws the same
- * terrain in one of three states, driven by scroll:
- *   drawing (a contour map) -> relief (sea, Tell, high plateaus, Sahara) -> night (its towns).
+ * A height map is baked once on the GPU: wind-blown dunes, plus the distance to the
+ * outline of the word "أحمد" (public/scene/ahmed.png). Every frame then draws that one
+ * terrain in three states, driven by scroll:
+ *   drawing (contour lines on paper, inside the outline of Algeria) -> sand (sunlit, 3D) -> night (lit by lights).
  */
 
 export type DunesOptions = {
-  /** Folder holding ahmed.png, algeria-relief.png and algeria-mask.png */
-  assets: string;
-  places: HTMLElement | null;
+  sdfUrl: string;
+  countryUrl: string;
   hero: HTMLElement;
   story: HTMLElement;
   finale: HTMLElement;
@@ -19,11 +17,7 @@ export type DunesOptions = {
   onTone?: (tone: "drawing" | "sand" | "night") => void;
 };
 
-const SIZE = 10; // world units covered by the baked maps
-// Map projection used when the images were made
-const LON0 = 1.6, LAT0 = 29, KY = 0.27, KX = KY * Math.cos((28.5 * Math.PI) / 180);
-export const project = (lon: number, lat: number) => [(lon - LON0) * KX, (lat - LAT0) * KY] as const;
-const AZZABA = project(7.11, 36.74);
+const SIZE = 10; // world units covered by the baked map
 
 const NOISE = `
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -36,141 +30,110 @@ const BAKE_VS = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 
 const BAKE_FS = `#version 300 es
-precision highp float;uniform sampler2D uSdf,uRelief,uMask;uniform vec2 uRes;
-layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;${NOISE}
+precision highp float;uniform sampler2D uSdf;uniform vec2 uRes;out vec4 o;${NOISE}
 float ridge(vec2 p){float n=vnoise(p);return 1.-abs(n*2.-1.);}
-float km(ivec2 p){vec4 t=texelFetch(uRelief,clamp(p,ivec2(0),ivec2(319)),0);return (t.r*65280.+t.g*255.)/65535.*3.6;}
-vec4 cub(float t){vec4 n=vec4(1.,2.,3.,4.)-t;vec4 s=n*n*n;float x=s.x,y=s.y-4.*s.x,z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
-float elevation(vec2 uv){vec2 p=uv*320.-.5,f=fract(p);ivec2 b=ivec2(floor(p));vec4 cx=cub(f.x),cy=cub(f.y);float s=0.;
- for(int j=0;j<4;j++)for(int i=0;i<4;i++)s+=km(b+ivec2(i-1,j-1))*cx[i]*cy[j];return s;}
-float blob(vec2 w,vec2 c,vec2 r){vec2 d=(w-c)/r;return exp(-dot(d,d));}
 void main(){
- vec2 uv=gl_FragCoord.xy/uRes,w=(uv-.5)*${SIZE.toFixed(1)};vec2 im=vec2(uv.x,1.-uv.y);
- // the word is 3 units wide; its image spans 1.8 x 1.35 word widths
- vec2 q=(w-vec2(.02,-.1))/3.,b=vec2(.9,.675),c=clamp(q,-b,b);
+ vec2 w=(gl_FragCoord.xy/uRes-.5)*${SIZE.toFixed(1)};
+ // word is 3 units wide; the sdf image spans 1.8 x 1.35 word widths
+ vec2 q=w/3.,b=vec2(.9,.675),c=clamp(q,-b,b);
  float d=texture(uSdf,vec2(c.x/1.8+.5,.5-c.y/1.35)).r*3.-length(q-c)*3.;
- vec4 mk=texture(uMask,im);float cs=(mk.r-.5)*.8,ls=(mk.g-.5)*.8;
- float E=max(elevation(im),0.),green=texture(uRelief,im).b;
- float inC=smoothstep(-.005,.007,cs),land=smoothstep(-.01,.012,ls);
- // relief too fine for the elevation grid: ridges where it is high, sand seas where they really are
- vec2 wp=vec2(fbm(w*2.2),fbm(w*2.2+31.));
- float rock=smoothstep(.45,1.5,E);
- float rg=pow(ridge(w*vec2(5.,8.)+wp*3.),1.4)*.6+pow(ridge(w*vec2(13.,19.)+wp*5.),1.5)*.4;
- float ergs=clamp(blob(w,vec2(1.45,.55),vec2(.55,.55))+blob(w,vec2(-.4,.42),vec2(.6,.24))+blob(w,vec2(-1.05,-.85),vec2(.75,.5))+blob(w,vec2(-1.75,-.5),vec2(.45,.3)),0.,1.);
- vec2 dp=mat2(.92,.39,-.39,.92)*w;
- float du=pow(ridge(dp*vec2(1.6,4.6)+wp*1.8+3.),1.6)*.7+pow(ridge(dp*vec2(4.,10.)+wp*3.+19.),1.6)*.3;
- float h=.055*smoothstep(-.045,.0,cs)+land*(E*mix(.05,.115,inC)+(rg-.35)*.085*rock*mix(.35,1.,inC)+.012);
- h+=inC*(du*.10*ergs+(du*.022+fbm(w*3.)*.03)*(1.-green));
- h+=inC*green*(1.-rock)*fbm(w*7.)*.03;
- o0=vec4(h,d,fbm(w*2.6+50.),green);
- o1=vec4(cs,ls,mk.b,E);
+ vec2 warp=vec2(fbm(w*.55),fbm(w*.55+31.))*1.5;
+ vec2 p=mat2(.92,.39,-.39,.92)*w;
+ float r=ridge(p*vec2(.34,.78)+warp+3.);
+ float r2=ridge(p*vec2(.8,1.7)+warp*1.4+19.);
+ float h=pow(r,1.7)*.62+pow(r2,1.5)*.15*(.3+r)+fbm(w*.8)*.12;
+ o=vec4(h,d,fbm(w*1.3+50.),fbm(w*.5+90.));
 }`;
 
 // Shared by the vertex and fragment stages so geometry and shading agree.
 const SURFACE = `
-uniform sampler2D uMap,uGeo;uniform float uReveal;uniform vec3 uTouch;
+uniform sampler2D uMap;uniform float uReveal;uniform vec3 uTouch;
 float amp(float x){return smoothstep(0.,1.,(uReveal*5.2-(2.2-x))/1.4);}
 float surface(vec2 w){
  vec4 m=texture(uMap,w/${SIZE.toFixed(1)}+.5);
- float d=m.g;
- float name=(d>0.?.05+.95*d:.05*exp(19.*d))+.05*exp(min(d,0.)*4.5);
- float open=smoothstep(.02,.42,-d);
+ float d=m.g,out_=min(d,0.);
+ float name=(d>0.?.07+.95*d:.07*exp(13.6*d))+.17*exp(out_*1.9);
+ float open=smoothstep(.05,1.9,-d);
+ float a=amp(w.x);
  vec2 t=w-uTouch.xy;
- return mix(m.r,mix(.105,m.r,open)+name,amp(w.x))+uTouch.z*exp(-dot(t,t)*16.);
+ return m.r*mix(.75,.05+.95*open,a)+name*a+uTouch.z*exp(-dot(t,t)*7.);
 }`;
 
 const VS = `#version 300 es
-precision highp float;uniform mat4 uVP;uniform float uGrid;out vec3 vW;${SURFACE}
+precision highp float;uniform mat4 uVP;uniform float uGrid,uLift;out vec3 vW;${SURFACE}
 void main(){
  float n=uGrid+1.;vec2 g=vec2(mod(float(gl_VertexID),n),floor(float(gl_VertexID)/n))/uGrid;
  vec2 w=(g-.5)*${(SIZE * 0.98).toFixed(2)};
- vW=vec3(w,surface(w));gl_Position=uVP*vec4(vW,1);
+ vW=vec3(w,surface(w)*uLift);gl_Position=uVP*vec4(vW,1);
 }`;
 
 const FS = `#version 300 es
 precision highp float;in vec3 vW;out vec4 o;
-uniform vec3 uEye,uSun;uniform vec2 uHome;uniform float uSand,uNight,uLights,uPx,uTime,uFog;
+uniform vec3 uEye,uSun;uniform sampler2D uCountry;uniform float uBorder,uSand,uNight,uLights,uPx,uTime,uFog;
 ${NOISE}${SURFACE}
-const vec3 PAPER=vec3(.945,.953,.949),INK=vec3(.086,.118,.31),HAZE=vec3(.90,.87,.82),DUSK=vec3(.035,.042,.115);
+const vec3 PAPER=vec3(.945,.953,.949),INK=vec3(.086,.118,.31);
 float line(float h,float step_,float w){float f=h/step_;float g=max(fwidth(f),1e-5);
  float x=abs(fract(f-.5)-.5)/g;return (1.-smoothstep(w-.5,w+.6,x))*(1.-smoothstep(.35,.8,g));}
-float edge(float d,float w){return 1.-smoothstep(w-.5,w+.6,abs(d)/max(fwidth(d),1e-5));}
 void main(){
- vec2 w=vW.xy;vec2 uv=w/${SIZE.toFixed(1)}+.5;vec4 m=texture(uMap,uv),q=texture(uGeo,uv);
- float h=surface(w),d=m.g,a=amp(w.x),cs=q.r,ls=q.g,km=q.a,green=m.a;
- float e=.008;vec3 n=normalize(vec3(h-surface(w+vec2(e,0)),h-surface(w+vec2(0,e)),e));
+ vec2 w=vW.xy;vec4 m=texture(uMap,w/${SIZE.toFixed(1)}+.5);
+ float h=surface(w),d=m.g,a=amp(w.x);
+ float e=.012;vec3 n=normalize(vec3(h-surface(w+vec2(e,0)),h-surface(w+vec2(0,e)),e));
  float dist=length(uEye-vW);
- float fog=smoothstep(uFog+1.6,uFog+6.2,dist)*max(uSand,uNight);
+ float fog=smoothstep(uFog+.3,uFog+4.3,dist)*max(uSand,uNight);
  float inside=smoothstep(-.012,.012,d)*a;
- float inC=smoothstep(-.004,.004,cs),land=smoothstep(-.004,.004,ls);
 
- // 1. a contour map: the country inked, its neighbours faint, the sea ruled along the coast
- float l1=line(h,.0125,.5*uPx),l5=line(h,.0625,1.*uPx);
- float ink=max(l1*.42,l5*.8)*mix(.22,1.,inC)*land;
- ink=max(ink,line(ls,.052,.5*uPx)*(1.-land)*.6*smoothstep(-.38,-.02,ls));
- vec3 draw=mix(PAPER,vec3(1.),inC*.75);
- draw=mix(draw,INK,ink);
- draw=mix(draw,INK,max(edge(cs-.008,1.4*uPx),edge(ls,.8*uPx)*.7));
- draw=mix(draw,mix(INK*1.05,vec3(.62,.68,.92),max(l1*.18,l5*.5)),inside);
+ // 1. drawing
+ float l1=line(h,.021,.5*uPx),l5=line(h,.105,1.05*uPx);
+ vec2 cu=(w+vec2(.02,-.1))/${SIZE.toFixed(1)};
+ float cs=(texture(uCountry,vec2(cu.x+.5,.5-cu.y)).r-.5)*.8;
+ float inC=smoothstep(-.004,.004,cs);
+ vec3 draw=mix(PAPER,vec3(1.),inC*.8*uBorder);
+ draw=mix(draw,INK,max(l1*.5,l5*.9)*mix(1.,mix(.13,.85,inC),uBorder));
+ float trace=step(fract(atan(w.x,w.y)/6.2832+.88),uReveal*1.02);
+ draw=mix(draw,INK,(1.-smoothstep(1.3*uPx-.5,1.3*uPx+.6,abs(cs)/max(fwidth(cs),1e-5)))*uBorder*trace);
+ draw=mix(draw,mix(INK*1.05,vec3(.62,.68,.92),max(l1*.45,l5*.9)),inside);
 
- // 2. relief in its own colours
+ // 2. sand
  vec3 col=draw;
- float front=uSand*2.45-.02-(m.b*.3+(5.-w.y)*.2);
+ float front=uSand*1.5-(m.a*.55+length(w-vec2(1.4,.6))*.11);
  float s=smoothstep(.0,.016,front);
  if(s>.001||uNight>.001){
-  float desert=inC*(1.-green);
-  float near=smoothstep(6.,2.,dist);
-  float rip=sin((w.x*.35+w.y+m.b*.6)*230.+m.b*40.)*near*.06*desert*(1.-smoothstep(.8,1.3,km));
+  float rip=sin((w.x*.35+w.y+m.b*1.1)*150.+m.a*40.)*smoothstep(5.5,1.5,dist)*.07;
   vec3 nn=normalize(n+vec3(rip*.35,rip,0.)*(1.-inside*.6));
-  if(land<.5){vec2 p=w*26.+uTime*.25;nn=normalize(vec3(vnoise(p)-.5,vnoise(p+40.)-.5,7.));}
-  float jit=hash(gl_FragCoord.xy)-.5,sh=1.;vec2 dir=uSun.xy;float slope=uSun.z;
-  if(land>.01)for(int i=1;i<=20;i++){float k=float(i)+jit;float t=k*.011+k*k*.0011;
-   sh=min(sh,1.-smoothstep(-.003,.018,surface(w+dir*t)-(h+slope*t+.004)));}
   float dif=max(dot(nn,uSun),0.);
+  float jit=hash(gl_FragCoord.xy)-.5;float sh=1.;vec2 dir=uSun.xy;float slope=uSun.z;
+  for(int i=1;i<=22;i++){float k=float(i)+jit;float t=k*.018+k*k*.0019;
+   sh=min(sh,1.-smoothstep(-.004,.028,surface(w+dir*t)-(h+slope*t+.006)));}
   float grain=hash(floor(w*420.))*.05-.025;
-  vec3 sand=mix(vec3(.88,.58,.32),vec3(1.,.80,.55),clamp(m.b*1.1+h*.5,0.,1.));
-  vec3 steppe=mix(vec3(.74,.63,.36),vec3(.66,.58,.34),m.b);
-  vec3 wood=mix(vec3(.38,.53,.24),vec3(.19,.36,.19),smoothstep(.2,1.1,km+m.b*.6));
-  vec3 alb=mix(sand,steppe,smoothstep(.02,.35,green));
-  alb=mix(alb,wood,smoothstep(.38,.8,green+(m.b-.4)*.5));
-  alb=mix(alb,vec3(.50,.31,.24),smoothstep(.85,1.45,km)*(1.-smoothstep(.1,.4,green))*(1.-smoothstep(-.3,-.05,d)*a));
-  alb=mix(vec3(.80,.77,.71),alb,inC);
-  vec3 lit=alb*(.55+.80*dif);
-  vec3 shade=alb*vec3(.40,.32,.44)*(.8+.35*n.z);
-  vec3 land_=mix(shade,lit,smoothstep(0.,.35,dif*sh))+grain*desert;
-  vec3 sea=mix(vec3(.10,.36,.55),vec3(.22,.62,.70),smoothstep(-.13,.0,ls));
-  vec3 view=normalize(uEye-vW);
-  sea+=vec3(1.,.93,.8)*pow(max(dot(reflect(-uSun,nn),view),0.),70.)*.7;
-  sea=mix(sea,vec3(.72,.80,.86),pow(1.-max(view.z,0.),4.)*.5);
-  sea=mix(sea,vec3(.93,.97,.96),edge(ls,1.1*uPx)*.7);
-  vec3 real=mix(mix(sea,land_,land),HAZE,fog);
-  col=mix(draw,real,s);
-  float ed=smoothstep(-.012,.008,front)*(1.-smoothstep(.008,.05,front));
-  col=mix(col,INK,ed*.5*(1.-uNight));
+  vec3 lit=mix(vec3(.90,.60,.33),vec3(1.,.82,.58),clamp(m.b*1.1+h*.4,0.,1.));
+  vec3 shade=vec3(.34,.23,.33);
+  vec3 sand=mix(shade*(.72+.45*n.z),lit*(.52+.85*dif),smoothstep(0.,.35,dif*sh))+grain;
+  sand=mix(sand,vec3(.93,.80,.68),fog);
+  col=mix(draw,sand,s);
+  float edge=smoothstep(-.012,.008,front)*(1.-smoothstep(.008,.05,front));
+  col=mix(col,INK,edge*.55*(1.-uNight));
 
-  // 3. night: only its towns and roads are lit
+  // 3. night
   if(uNight>.001){
    float moon=max(dot(nn,normalize(vec3(-.5,.3,.55))),0.);
-   vec3 ng=mix(vec3(.018,.024,.07),vec3(.030,.042,.125),inC)+vec3(.075,.10,.24)*moon*moon*mix(.35,1.,inC);
-   if(land<.5)ng=vec3(.010,.018,.060)+vec3(.20,.26,.42)*pow(max(dot(reflect(-normalize(vec3(-.25,.75,.45)),nn),view),0.),40.)*.16;
-   ng+=INK*2.1*line(h,.025,.5*uPx)*.30*inC;
-   ng+=vec3(.34,.46,1.)*(exp(-abs(cs)*75.)*.30+edge(cs,.8*uPx)*.55);
-   float nr=exp(-abs(d)*30.)*a;
-   ng+=vec3(1.,.62,.26)*nr*.9*uLights+vec3(1.,.5,.2)*inside*.12*uLights;
-   float glow=0.,dn=q.b;
-   for(int k=0;k<2;k++){float sc=k==0?22.:47.;vec2 g=w*sc+float(k)*17.,id=floor(g);
+   vec3 ng=vec3(.030,.040,.115)+vec3(.075,.10,.24)*moon*moon;
+   ng+=INK*2.1*line(h,.068,.5*uPx)*.32*(1.-fog);
+   float near=exp(-abs(d)*26.)*a;
+   ng+=vec3(1.,.62,.26)*near*.95*uLights+vec3(1.,.5,.2)*inside*.10*uLights;
+   float glow=0.;
+   for(int k=0;k<2;k++){float sc=k==0?9.:19.;vec2 g=w*sc+float(k)*17.,id=floor(g);
     float r=hash(id),r2=hash(id+9.7);vec2 c=.25+.5*vec2(r2,hash(id+3.1));
-    float on=step(r,dn*1.5+green*.10*inC+.006*inC)*smoothstep(r2*.8,r2*.8+.2,uLights);
-    float qd=length(fract(g)-c)/sc;float rad=max(k==0?.0042:.0028,dist*.0009*uPx);
-    glow+=on*(rad*rad)/(qd*qd+rad*rad)*(k==0?1.:.8)*(.8+.2*sin(uTime*1.3+r*60.))*smoothstep(.5/sc,.16/sc,qd);}
-   ng+=vec3(1.,.74,.42)*(glow*1.25+dn*dn*.55*uLights)*inC*(1.-inside);
-   float hm=length(w-uHome);
-   ng+=vec3(1.,.93,.78)*uLights*(exp(-hm*hm*2600.)*1.6+exp(-hm*26.)*.35+edge(hm-.05-.045*fract(uTime*.4),.9*uPx)*.8*(1.-fract(uTime*.4)));
-   col=mix(col,mix(ng,DUSK,fog),uNight);
+    float dens=smoothstep(.42,.68,m.b)*.75+.10;
+    float on=step(r,dens*(k==0?.75:.6))*smoothstep(r2*.8,r2*.8+.2,uLights);
+    float q=length(fract(g)-c)/sc;float px=dist*.0011*uPx;float rad=max(.0055,px);
+    glow+=on*(rad*rad)/(q*q+rad*rad)*(k==0?1.:.6)*(.8+.2*sin(uTime*1.3+r*60.))*smoothstep(.5/sc,.18/sc,q)*(1.-inside);}
+   ng+=vec3(1.,.74,.42)*glow*1.25;
+   ng=mix(ng,vec3(.13,.12,.27),fog);
+   col=mix(col,ng,uNight);
   }
  }
- float rim=smoothstep(4.2,4.85,max(abs(w.x),abs(w.y)));
- col=mix(col,mix(PAPER,mix(HAZE,DUSK,uNight),max(uSand,uNight)),rim);
+ float edgeFade=smoothstep(4.2,4.85,max(abs(w.x),abs(w.y)));
+ col=mix(col,mix(PAPER,mix(vec3(.93,.80,.68),vec3(.13,.12,.27),uNight),max(uSand,uNight)),edgeFade);
  o=vec4(col,1);
 }`;
 
@@ -178,8 +141,8 @@ const SKY_FS = `#version 300 es
 precision highp float;uniform vec2 uRes;uniform float uSand,uNight,uHorizon,uTime;out vec4 o;${NOISE}
 void main(){
  vec2 uv=gl_FragCoord.xy/uRes;float y=clamp((uv.y-uHorizon+.13)/max(1.13-uHorizon,.2),0.,1.);
- vec3 day=mix(vec3(.90,.87,.82),vec3(.50,.68,.88),pow(y,.7));
- vec3 ni=mix(vec3(.035,.042,.115),vec3(.018,.026,.085),pow(y,.55));
+ vec3 day=mix(vec3(.93,.80,.68),vec3(.55,.68,.86),pow(y,.7));
+ vec3 ni=mix(vec3(.13,.12,.27),vec3(.018,.026,.085),pow(y,.55));
  vec2 g=gl_FragCoord.xy/uRes.y*90.,id=floor(g);float r=hash(id);
  vec2 c=.2+.6*vec2(hash(id+2.),hash(id+5.));
  float st=step(.86,r)*smoothstep(.11,.0,length(fract(g)-c))*(.45+.55*hash(id+8.))*(.75+.25*sin(uTime+r*90.));
@@ -262,73 +225,54 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
   gl.getExtension("OES_texture_float_linear");
 
   const small = Math.min(innerWidth, innerHeight) < 600;
-  const grid = small ? 380 : 640;
+  const grid = small ? 300 : 480;
   const res = small ? 1024 : 2048;
 
-  const picture = async (name: string) => {
-    const img = new Image();
-    img.src = opts.assets + name;
-    await img.decode();
-    return img;
-  };
-  const [sdf, reliefImg, maskImg] = await Promise.all([
-    loadSdf(opts.assets + "ahmed.png"),
-    picture("algeria-relief.png"),
-    picture("algeria-mask.png"),
-  ]);
-  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  const imageTexture = (img: HTMLImageElement) => {
-    const t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    clampLinear();
-    return t;
-  };
-  const clampLinear = () => {
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  };
+  const sdf = await loadSdf(opts.sdfUrl);
   const sdfTex = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, sdfTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, sdf.w, sdf.h, 0, gl.RED, gl.FLOAT, sdf.data);
-  clampLinear();
-  const reliefTex = imageTexture(reliefImg);
-  const maskTex = imageTexture(maskImg);
+  for (const [k, v] of [
+    [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+    [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+    [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+  ]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+
+  const countryImg = new Image();
+  countryImg.src = opts.countryUrl;
+  await countryImg.decode();
+  const country = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, country);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, countryImg);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
 
   // bake
   const bake = program(gl, BAKE_VS, BAKE_FS);
-  const target = () => {
-    const t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, res, res);
-    clampLinear();
-    return t;
-  };
-  const map = target(), geo = target();
+  const map = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, map);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, res, res);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const fb = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, geo, 0);
-  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   gl.viewport(0, 0, res, res);
   gl.useProgram(bake.p);
-  [sdfTex, reliefTex, maskTex].forEach((t, i) => {
-    gl.activeTexture(gl.TEXTURE0 + i);
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.uniform1i(bake.u(["uSdf", "uRelief", "uMask"][i]), i);
-  });
+  gl.bindTexture(gl.TEXTURE_2D, sdfTex);
   gl.uniform2f(bake.u("uRes"), res, res);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(fb);
-  gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, geo);
-  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, map);
 
   // mesh: positions come from gl_VertexID, so only indices are needed
@@ -345,13 +289,6 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
 
   const land = program(gl, VS, FS);
   const sky = program(gl, BAKE_VS, SKY_FS);
-
-  // Place names are real text, moved to where their point lands on screen
-  const places = [...(opts.places?.children ?? [])].map((el) => {
-    const { lon, lat, when } = (el as HTMLElement).dataset;
-    const [x, y] = project(Number(lon), Number(lat));
-    return { el: el as HTMLElement, x, y, night: when === "night", both: when === "both" };
-  });
 
   let raf = 0, last = 0, start = 0, dead = false;
   let reveal = opts.reducedMotion ? 1 : 0;
@@ -414,30 +351,19 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     const night = inFinale ? 1 : smooth(0.66, 0.84, shown);
     const lights = inFinale ? 1 : smooth(0.74, 0.98, shown);
 
-    // Straight above for the map, over the Sahara looking north for the relief,
-    // the whole country at night, then low across it for the contact section.
-    const wide = 1 - tall;
-    const fov = lerp(0.72, 0.8, tilt);
+    const fov = lerp(0.72, 0.92, tilt);
     const seen = lerp(Math.max(5.4, 5.3 * aspect), 4.8, tall); // world width visible from above
     const top = seen / aspect / (2 * Math.tan(fov / 2));
-    const rise = smooth(0.64, 0.95, shown);
-    const el = inFinale
-      ? 0.5
-      : lerp(Math.PI / 2, lerp(lerp(0.76, 0.8, tall), lerp(1.02, 1.08, tall), rise), tilt);
-    const az = inFinale ? 0.3 : Math.sin(clamp(tilt * (1 - rise)) * Math.PI) * 0.22 + lerp(0, -0.14, tilt) + 0.08 * rise;
-    const dist = inFinale
-      ? lerp(4.6, 7.4, tall)
-      : lerp(top, lerp(lerp(4.9, 8.2, tall), lerp(6.6, 11.5, tall), rise), tilt);
-    const view = seen / aspect;
+    const el = lerp(Math.PI / 2, lerp(0.4, 0.52, tall), tilt);
+    const az = Math.sin(tilt * Math.PI) * 0.3 + lerp(0, -0.12, tilt) + (inFinale ? 0.42 : 0);
+    const dist = lerp(top * (1 - 0.03 * smooth(0, 0.2, shown)), lerp(3.9, 6.5, tall), tilt);
+    const offset = lerp(3.02 - seen / aspect / 2, 2.85 - (seen / aspect) * 0.4, tall); // coast just under the header
+    // keep the word clear of the plate: left plate, right plate, left plate
+    const wide = 1 - tall;
     const pan = inFinale
       ? 0
-      : wide * (-1.35 * smooth(0.02, 0.15, shown) + 2.35 * smooth(0.3, 0.56, shown) - 2.45 * smooth(0.66, 0.94, shown));
-    const north = lerp(2.98 - view / 2, 2.85 - view * 0.4, tall);
-    const target: V3 = [
-      pan,
-      inFinale ? lerp(-0.1, -1.4, tall) : lerp(north, lerp(lerp(0.6, -0.4, tall), lerp(-0.3, -1.9, tall), rise), tilt),
-      0,
-    ];
+      : wide * (-1.35 * smooth(0.02, 0.15, shown) + 2.1 * smooth(0.3, 0.56, shown) - 1.55 * smooth(0.68, 0.94, shown));
+    const target: V3 = [pan, lerp(offset, lerp(inFinale ? -0.5 : 0.35, -0.85, tall), tilt), lerp(0, 0.1, tilt)];
     const cam = camera(target, dist, el, az, fov, aspect);
 
     // pointer -> ground
@@ -459,7 +385,7 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     if (!opts.reducedMotion) {
       touch.x = lerp(touch.x, clamp(gx, -4.5, 4.5), ease);
       touch.y = lerp(touch.y, clamp(gy, -4.5, 4.5), ease);
-      touch.z = lerp(touch.z, (live ? 0.085 : 0.055) * rv * (1 - 0.6 * tilt), 0.06);
+      touch.z = lerp(touch.z, (live ? 0.2 : 0.13) * rv * (1 - 0.6 * tilt), 0.06);
       const want = live ? 2.5 + (pointer.x / canvas.clientWidth - 0.5) * 1.9 : 2.5;
       sunAz = lerp(sunAz, want, 1 - Math.exp(-dt * 3));
     }
@@ -495,24 +421,13 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     gl.uniform1f(land.u("uLights"), lights);
     gl.uniform1f(land.u("uPx"), px);
     gl.uniform1f(land.u("uTime"), time);
-    gl.uniform1f(land.u("uFog"), lerp(3.9, dist, tilt));
     gl.uniform1i(land.u("uMap"), 0);
-    gl.uniform1i(land.u("uGeo"), 1);
-    gl.uniform2f(land.u("uHome"), AZZABA[0], AZZABA[1]);
+    gl.uniform1i(land.u("uCountry"), 1);
+    // The outline belongs to the map only: it is gone before the sand arrives.
+    gl.uniform1f(land.u("uBorder"), inFinale ? 0 : 1 - smooth(0.17, 0.27, shown));
+    gl.uniform1f(land.u("uLift"), inFinale ? 1 : smooth(0.16, 0.34, shown));
+    gl.uniform1f(land.u("uFog"), lerp(3.9, dist, tilt));
     gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_INT, 0);
-
-    const mapInk = smooth(0.75, 1, reveal) * (1 - smooth(0.6, 0.68, shown));
-    const nightInk = lights;
-    for (const pl of places) {
-      const v = cam.vp;
-      const z = 0.12;
-      const cw = v[3] * pl.x + v[7] * pl.y + v[11] * z + v[15];
-      const cx = ((v[0] * pl.x + v[4] * pl.y + v[8] * z + v[12]) / cw + 1) * 0.5 * canvas.clientWidth;
-      const cy = (1 - (v[1] * pl.x + v[5] * pl.y + v[9] * z + v[13]) / cw) * 0.5 * canvas.clientHeight;
-      const seenInk = inFinale ? 0 : pl.both ? Math.max(mapInk, nightInk) : pl.night ? nightInk : mapInk;
-      pl.el.style.opacity = cw > 0 ? seenInk.toFixed(2) : "0";
-      pl.el.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
-    }
 
     const nextTone = night > 0.45 ? "night" : sand > 0.3 ? "sand" : "drawing";
     if (nextTone !== tone) opts.onTone?.((tone = nextTone) as "drawing" | "sand" | "night");

@@ -6,10 +6,16 @@ export function Footer() {
     <footer className="site-footer">
       <div className="wrap">
         <p>
-          © {new Date().getFullYear()} {site.name}. The map is Algeria and the dunes spell <span lang="ar" dir="rtl">أحمد</span>, Ahmed. Relief: NOAA ETOPO1 via Fatiando a Terra.
+          © {new Date().getFullYear()} {site.name}. The map is Algeria and the dunes spell{" "}
+          <span lang="ar" dir="rtl">
+            أحمد
+          </span>
+          , Ahmed.
         </p>
         <nav aria-label="Elsewhere">
-          <a href={site.aiService} data-xsite="">AI app service</a>
+          <a href={site.aiService} data-xsite="">
+            AI app service
+          </a>
           <CookieSettingsButton />
         </nav>
       </div>

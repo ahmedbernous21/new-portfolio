@@ -463,20 +463,6 @@ export const services = [
   },
 ] as const;
 
-/** Names on the landscape: `region` and `sea` are spread over an area, `town` gets a dot. */
-export const places = [
-  { name: "Mediterranean Sea", lon: 4.6, lat: 37.9, when: "map", kind: "sea" },
-  { name: "Algiers", lon: 3.06, lat: 36.75, when: "both", kind: "town" },
-  { name: "Oran", lon: -0.63, lat: 35.7, when: "both", kind: "town minor" },
-  { name: "Constantine", lon: 6.61, lat: 36.36, when: "map", kind: "town minor" },
-  { name: "Azzaba, my hometown", lon: 7.11, lat: 36.74, when: "night", kind: "town home" },
-  { name: "High Plateaus", lon: 1.6, lat: 34.8, when: "map", kind: "region minor" },
-  { name: "Saharan Atlas", lon: 1.2, lat: 33.4, when: "map", kind: "region minor" },
-  { name: "Sahara", lon: 1.2, lat: 25.2, when: "map", kind: "region" },
-  { name: "Hoggar", lon: 5.7, lat: 23.2, when: "map", kind: "region" },
-  { name: "Tamanrasset", lon: 5.53, lat: 22.79, when: "night", kind: "town minor" },
-] as const;
-
 /** The three states of the landscape, told while it changes. */
 export const story = [
   {

@@ -12,8 +12,8 @@ export function startPage(assets = "/scene/"): () => void {
 
   if (canvas && hero && story && finale) {
     mountDunes(canvas, {
-      assets,
-      places: document.getElementById("places"),
+      sdfUrl: assets + "ahmed.png",
+      countryUrl: assets + "algeria.png",
       hero,
       story,
       finale,

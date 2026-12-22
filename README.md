@@ -39,15 +39,7 @@ Environment variables are listed in `.env.example`. Set them in Vercel (project 
 ## The landscape
 
 `src/scene/dunes.ts` draws the fixed canvas behind the hero, story and contact sections (plain WebGL2, no library).
-It is Algeria, with the word أحمد raised out of the Sahara as dunes. Images in `public/scene/`:
-
-- `algeria-relief.png`: elevation in metres (red high byte, green low byte, 0 to 3600), blue = how green the north is
-- `algeria-mask.png`: distance to the border (red), distance to the coast (green), town and road lights (blue)
-- `ahmed.png`: distance to the outline of أحمد, set in Aref Ruqaa Bold (SIL OFL)
-
-Sources: relief from NOAA ETOPO1, 10 arc-minute grid by Fatiando a Terra (CC BY 4.0, credited in the footer);
-coast and border from Natural Earth (public domain). Fine ridges and dunes are procedural, heights are exaggerated,
-and town and road positions are approximate.
-
-Place names (`places`) and the story copy (`story`) live in `src/data/content.ts`. Without WebGL2 the page falls back
-to flat backgrounds, and with reduced motion the scene only changes on scroll.
+`public/scene/ahmed.png` holds the distance field of the word أحمد, set in Aref Ruqaa Bold (SIL OFL).
+Story copy lives in `story` in `src/data/content.ts`. Without WebGL2 the page falls back to flat backgrounds,
+and with reduced motion the scene only changes on scroll.
+`public/scene/algeria.png` holds the distance to Algeria's border (Natural Earth, public domain) for the opening map.

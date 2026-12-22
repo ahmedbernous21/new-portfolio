@@ -157,22 +157,18 @@
   }
 
   /* landscape */
-  .scene { position: fixed; inset: 0; height: 100lvh; z-index: -1; overflow: hidden; opacity: 0; transition: opacity 0.6s; }
-  .gl .scene { opacity: 1; }
-  #dunes { display: block; width: 100%; height: 100%; }
-  #places { color: var(--fg); font-size: 0.875rem; line-height: 1; font-weight: 500; white-space: nowrap; }
-  #places span { position: absolute; top: 0; left: 0; opacity: 0; will-change: transform; }
-  #places span::before { content: ""; position: absolute; }
-  #places .region, #places .sea { text-indent: 0; font-style: normal; }
-  #places .region { font-size: 1.05rem; letter-spacing: 0.02em; margin: -0.5em 0 0 -2.5em; text-shadow: 0 0 6px #fff, 0 0 3px #fff, 0 0 2px #fff; }
-  #places .sea { font-size: 1.05rem; margin: -0.5em 0 0 -4.5em; }
-  #places .town { padding-left: 0.75rem; margin-top: -0.5em; text-shadow: 0 0 6px #fff, 0 0 3px #fff, 0 0 2px #fff; }
-  #places .town::before { width: 7px; height: 7px; left: -3.5px; top: calc(0.5em - 3.5px); border-radius: 50%; background: currentColor; }
-  [data-scene="sand"] #places .sea { color: #fff; }
-  [data-scene="night"] #places span { color: #fff; text-shadow: 0 0 8px #0b1030, 0 0 4px #0b1030, 0 0 2px #0b1030; }
-  [data-scene="night"] #places .home { color: var(--lamp); font-size: 1.05rem; }
-  [data-scene="night"] #places .home::before { display: none; }
-  @media (max-width: 45rem) { #places .minor { display: none; } #places .home { margin: -1.9em 0 0 -7.5em; } }
+  #dunes {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100lvh;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+  .gl #dunes {
+    opacity: 1;
+  }
 
   /* header */
   .site-header {
@@ -260,7 +256,7 @@
     content: "";
     position: absolute;
     inset: auto 0 100%;
-    height: 4.5rem;
+    height: 7rem;
     background: linear-gradient(rgba(241, 243, 242, 0), rgba(241, 243, 242, 0.82));
   }
   .hero-row {
