@@ -1,7 +1,7 @@
 import { mountDunes } from "./dunes";
 
 /** Starts the scene and the small page behaviours. The page reads fully without it. */
-export function startPage(sdfUrl = "/scene/ahmed.png"): () => void {
+export function startPage(assets = "/scene/"): () => void {
   const root = document.documentElement;
   const canvas = document.querySelector<HTMLCanvasElement>("#dunes");
   const hero = document.getElementById("top");
@@ -12,7 +12,8 @@ export function startPage(sdfUrl = "/scene/ahmed.png"): () => void {
 
   if (canvas && hero && story && finale) {
     mountDunes(canvas, {
-      sdfUrl,
+      assets,
+      places: document.getElementById("places"),
       hero,
       story,
       finale,
