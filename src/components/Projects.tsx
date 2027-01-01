@@ -79,7 +79,7 @@ function Body({ project }: { project: FeaturedProject }) {
 }
 
 export function Projects() {
-  const shown = featuredProjects.filter((p) => p.shot || p.mark.type === "image");
+  const shown = featuredProjects.filter((p) => p.flow || p.shot || p.mark.type === "image");
   const quiet = featuredProjects.filter((p) => !shown.includes(p));
 
   return (
@@ -89,7 +89,18 @@ export function Projects() {
       {shown.map((p) => (
         <article key={p.id} id={`work-${p.id}`} className="work">
           <div className="work-shot">
-            {p.shot ? (
+            {p.flow ? (
+              <ol className="flow">
+                {p.flow.map((f) => (
+                  <li key={f.title}>
+                    <div>
+                      <strong>{f.title}</strong>
+                      {f.body}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : p.shot ? (
               <Image src={p.shot.src} alt={p.shot.alt} width={p.shot.width} height={p.shot.height} sizes="(min-width: 900px) 60vw, 100vw" />
             ) : p.mark.type === "image" ? (
               <Image className="logo" src={p.mark.src} alt={p.mark.alt} width={200} height={200} />

@@ -57,16 +57,16 @@ export function Tracking() {
     <div
       role="region"
       aria-label="Cookie consent"
-      className="fixed inset-x-3 bottom-3 z-[60] max-w-md border border-line-strong bg-bg-elevated p-4 text-sm shadow-[0_12px_40px_-12px_rgba(0,0,0,0.25)] sm:left-4 sm:right-auto"
+      className="fixed inset-x-3 top-[4.25rem] z-30 border border-line-strong bg-bg-elevated p-3 text-sm text-fg shadow-[0_12px_40px_-12px_rgba(0,0,0,0.25)] sm:left-auto sm:right-4 sm:max-w-xs"
     >
       <p className="text-fg-muted">
-        I use cookies for analytics and to measure my ads. Nothing loads unless you accept.
+        Can I use cookies for analytics and ads? Nothing loads unless you accept.
       </p>
-      <div className="mt-3 flex justify-end gap-2">
-        <button type="button" className="btn btn-line !py-1.5" onClick={() => decide("denied")}>
+      <div className="mt-2 flex gap-2">
+        <button type="button" className="btn btn-line !min-h-0 !px-3 !py-1.5" onClick={() => decide("denied")}>
           Decline
         </button>
-        <button type="button" className="btn btn-solid !py-1.5" onClick={() => decide("granted")}>
+        <button type="button" className="btn btn-solid !min-h-0 !px-3 !py-1.5" onClick={() => decide("granted")}>
           Accept
         </button>
       </div>

@@ -46,6 +46,8 @@ const personJsonLd = {
     "Backend and API engineering",
     "Database design",
     "ERP systems",
+    "AI agents",
+    "Retrieval-augmented generation",
     "Django",
     "Angular",
     "React",
