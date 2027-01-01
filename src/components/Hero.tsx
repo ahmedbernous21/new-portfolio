@@ -1,5 +1,4 @@
 import { site } from "@/data/content";
-import { BookingLink } from "@/components/BookingLink";
 
 export function Hero() {
   return (
@@ -11,13 +10,14 @@ export function Hero() {
             <p>
               {site.title}. {site.tagline}
             </p>
+            <p className="quiet">{site.availability}</p>
             <div className="actions">
               <a href="#work" className="btn btn-solid">
                 See my work
               </a>
-              <BookingLink location="hero" className="btn btn-line">
-                Book a free 20-minute call
-              </BookingLink>
+              <a href={site.cv} download className="btn btn-line">
+                Download CV
+              </a>
             </div>
           </div>
         </div>

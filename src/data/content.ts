@@ -1,10 +1,11 @@
 export const site = {
   name: "Ahmed Bernous",
-  title: "Independent Software Engineer",
+  title: "Full-Stack and AI Engineer",
   tagline:
-    "I build reliable software, solve complex engineering problems, and help businesses turn ideas into production-ready products.",
+    "I build ERP systems, web applications and AI agents that real companies use in production.",
+  availability: "Based in Algeria, open to remote work and relocation. Arabic, French and English.",
   description:
-    "Ahmed Bernous is an independent full-stack software engineer. He builds web applications, backend systems and APIs, ERP platforms and marketplaces that run in production.",
+    "Ahmed Bernous is a full-stack and AI engineer. He builds ERP systems, web applications, APIs and AI agents that run in production. Open to remote work and relocation.",
   email: "bernousahmed51@gmail.com",
   linkedin: "https://www.linkedin.com/in/ahmed-bernous-08703025a",
   linkedinRecommendations:
@@ -30,7 +31,7 @@ export const about = {
   journey: [
     "Started in Computer Science at the University of Skikda, then joined Bricoram as one of three developers under Younes Chaoui. We scaled a marketplace to 200K+ users and 100K+ app downloads across iOS, Android, web, and PWA.",
     "That stretch covered full-stack, DevOps, performance, and shipping against real business pressure. After Bricoram I moved into freelance and contract work — owning projects from requirements to deployment.",
-    "Today I build ERP modules at Tangle, turning client processes into workflows, dashboards and integrations that run in production. Alongside that I'm building Nadhim, my own management ERP for kindergartens and private schools in Algeria, and I publish open-source tools like Islamic Feed Eradicator.",
+    "Today I work at Tangle on two things: ERP modules that turn client processes into workflows, dashboards and integrations, and Milo, the AI agent clients chat with to change their ERP in real time. Alongside that I'm building Nadhim, my own management ERP for kindergartens and private schools in Algeria, and I publish open-source tools like Islamic Feed Eradicator.",
   ],
 } as const;
 
@@ -44,17 +45,18 @@ export const experience = [
     highlights: [
       "Maintain and enhance a business workflow platform supporting ERP builds for 20+ companies.",
       "Implement ERP modules — projects, tasks, invoicing, permissions, workflows — from client processes.",
+      "Work on Milo, the client-facing AI agent that changes a client's ERP in real time, and reduced its storage and CPU usage.",
       "Resolve production issues and deploy fixes to live environments.",
       "Partner with stakeholders on integrations and operational efficiency.",
     ],
-    tags: ["ERP", "Workflows", "Production Support", "Integrations"],
+    tags: ["ERP", "AI agents", "Vue.js", "TypeScript", "Firebase", "Integrations"],
   },
   {
     company: "My Language Connection",
     location: "Remote · UK",
     role: "Software Developer",
     type: "Freelance · Part Time",
-    period: "July 2025 – March 2026",
+    period: "July 2025 – Present",
     highlights: [
       "Maintain the Translation Management System used daily by PMs and clients.",
       "Customize Zoho CRM with automation workflows and notifications.",
@@ -74,7 +76,7 @@ export const experience = [
       "Assisted with deployments and release preparation.",
       "Collaborated with developers to deliver production-ready features.",
     ],
-    tags: ["React Native", "Expo", "NestJS", "PostgreSQL", "APIs"],
+    tags: ["React Native", "Expo", "PostgreSQL", "APIs"],
   },
   {
     company: "Upwork",
@@ -98,6 +100,7 @@ export const experience = [
     highlights: [
       "Developed a marketplace connecting clients with service providers.",
       "Built accounts, messaging, project posting, and order tracking.",
+      "Built AI agents and chatbots that answer customers and place orders.",
       "Improved performance via database optimization and caching.",
       "Deployed updates and monitored system behavior for active users.",
     ],
@@ -121,6 +124,21 @@ export const education = {
 
 export const skillGroups = [
   {
+    id: "ai",
+    label: "AI",
+    skills: [
+      "AI agents",
+      "RAG",
+      "Tool calling",
+      "Structured outputs",
+      "MCP servers",
+      "OpenAI API",
+      "Claude API",
+      "Claude Code",
+      "Cursor",
+    ],
+  },
+  {
     id: "frontend",
     label: "Frontend",
     skills: [
@@ -140,13 +158,15 @@ export const skillGroups = [
     label: "Backend",
     skills: [
       "Django",
-      "NestJS",
-      "Express",
       "Python",
-      "PostgreSQL",
+      "Express",
       "REST APIs",
+      "Celery",
       "WebSockets",
-      "OpenAI Integration",
+      "PostgreSQL",
+      "MongoDB",
+      "Redis",
+      "Firebase",
     ],
   },
   {
@@ -184,6 +204,8 @@ export type FeaturedProject = {
   scope: readonly string[];
   stack?: readonly string[];
   mark: { type: "image"; src: string; alt: string } | { type: "text"; text: string };
+  /** Steps drawn in place of a screenshot. */
+  flow?: readonly { title: string; body: string }[];
   shot?: { src: string; alt: string; width: number; height: number };
   links: readonly ProjectLink[];
   note?: string;
@@ -191,6 +213,41 @@ export type FeaturedProject = {
 };
 
 export const featuredProjects: readonly FeaturedProject[] = [
+  {
+    id: "ai-agents",
+    title: "AI agents in production",
+    kind: "Milo at Tangle, and customer agents at Bricoram",
+    status: "Current work · AI engineering",
+    summary:
+      "I work on Milo, the AI agent Tangle's clients chat with to change their own ERP in real time. Before that, at Bricoram, I built agents that answer customers and place orders for them.",
+    role: "Software engineer: agent features, fixes and performance",
+    scope: [
+      "Agents that act, not only answer",
+      "Tool calling",
+      "RAG",
+      "Model optimization",
+      "Storage and CPU usage",
+    ],
+    stack: ["Python", "TypeScript", "OpenAI API", "Claude API"],
+    mark: { type: "text", text: "AI" },
+    flow: [
+      { title: "A client writes a message", body: "They describe the change they need, in their own words." },
+      { title: "The agent does the work", body: "Milo turns the request into a real change in the system." },
+      { title: "The ERP updates", body: "The client sees the result in real time." },
+    ],
+    links: [],
+    note: "A drawing, not a screenshot: client data stays private.",
+    caseStudy: {
+      problem:
+        "Small changes to an ERP usually mean a ticket and a wait. And on a busy marketplace, customers ask the same questions and need help ordering at any hour.",
+      built: [
+        "Milo: tasks on the client-facing agent that makes live changes to a client's ERP from a chat.",
+        "Milo: lower storage and CPU usage.",
+        "Bricoram: agents and chatbots that answer customers and place orders, with RAG and tool calling.",
+        "Now building MCP servers, so agents can use other systems as tools.",
+      ],
+    },
+  },
   {
     id: "nadhim",
     title: "Nadhim",
@@ -307,9 +364,9 @@ export const featuredProjects: readonly FeaturedProject[] = [
     id: "mlc-tms",
     title: "My Language Connection — TMS",
     kind: "Translation management system",
-    status: "Client work · 2025 – 2026",
+    status: "Client work · 2025 – Present",
     summary:
-      "Maintained and extended the translation management system a UK language-services company runs on every day. Project managers and clients rely on it daily, so changes had to land without disrupting live work.",
+      "I maintain and extend the translation management system a UK language-services company runs on every day. Project managers and clients rely on it daily, so changes have to land without disrupting live work.",
     role: "Software developer — features, integrations, automation and support",
     scope: [
       "Feature work from business requirements",
@@ -422,7 +479,7 @@ export const services = [
     id: "fullstack",
     title: "Full-Stack Web Application Development",
     description:
-      "New web applications or new features, from requirements and data model to deployment. React, Angular or Vue on the front; Django or NestJS behind it.",
+      "New web applications or new features, from requirements and data model to deployment. React, Angular or Vue on the front; Django behind it.",
     cta: { label: "Discuss a project", href: "#contact" },
   },
   {

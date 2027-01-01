@@ -15,7 +15,27 @@ export type DunesOptions = {
   finale: HTMLElement;
   reducedMotion: boolean;
   onTone?: (tone: "drawing" | "sand" | "night") => void;
+  /** The machine cannot keep up even at the lowest quality: show the still images instead. */
+  onTooSlow?: () => void;
 };
+
+/** Quality steps, best first. `shadow` is the number of shadow samples per pixel. */
+const TIERS = [
+  { dpr: 1.5, shadow: 22 },
+  { dpr: 1, shadow: 12 },
+  { dpr: 0.7, shadow: 7 },
+] as const;
+const SLOW_MS = 40; // under 25 fps: step down. Kept above 33 ms, which battery savers use on purpose.
+const HOPELESS_MS = 110; // under 9 fps: no step down would be enough
+const IDLE_FRAME_MS = 31; // about 30 fps while nobody is scrolling or pointing
+const REST_AFTER_MS = 12000; // then stop drawing until the next scroll or pointer move
+
+/** True when WebGL is drawn by the processor, as on machines without a usable graphics card. */
+function isSoftware(gl: WebGL2RenderingContext) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
 
 const SIZE = 10; // world units covered by the baked map
 
@@ -69,7 +89,7 @@ void main(){
 
 const FS = `#version 300 es
 precision highp float;in vec3 vW;out vec4 o;
-uniform vec3 uEye,uSun;uniform sampler2D uCountry;uniform float uBorder,uSand,uNight,uLights,uPx,uTime,uFog;
+uniform vec3 uEye,uSun;uniform sampler2D uCountry;uniform float uBorder,uSand,uNight,uLights,uPx,uTime,uFog,uShadow;
 ${NOISE}${SURFACE}
 const vec3 PAPER=vec3(.945,.953,.949),INK=vec3(.086,.118,.31);
 float line(float h,float step_,float w){float f=h/step_;float g=max(fwidth(f),1e-5);
@@ -102,7 +122,7 @@ void main(){
   vec3 nn=normalize(n+vec3(rip*.35,rip,0.)*(1.-inside*.6));
   float dif=max(dot(nn,uSun),0.);
   float jit=hash(gl_FragCoord.xy)-.5;float sh=1.;vec2 dir=uSun.xy;float slope=uSun.z;
-  for(int i=1;i<=22;i++){float k=float(i)+jit;float t=k*.018+k*k*.0019;
+  for(int i=1;i<=22;i++){if(float(i)>uShadow)break;float k=(float(i)+jit)*22./uShadow;float t=k*.018+k*k*.0019;
    sh=min(sh,1.-smoothstep(-.004,.028,surface(w+dir*t)-(h+slope*t+.006)));}
   float grain=hash(floor(w*420.))*.05-.025;
   vec3 lit=mix(vec3(.90,.60,.33),vec3(1.,.82,.58),clamp(m.b*1.1+h*.4,0.,1.));
@@ -222,11 +242,14 @@ function camera(target: V3, dist: number, el: number, az: number, fov: number, a
 export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions): Promise<() => void> {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, powerPreference: "high-performance" });
   if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("WebGL2 float targets unavailable");
+  if (isSoftware(gl)) throw new Error("No graphics card");
   gl.getExtension("OES_texture_float_linear");
 
   const small = Math.min(innerWidth, innerHeight) < 600;
-  const grid = small ? 300 : 480;
+  const grid = small ? 180 : 260;
   const res = small ? 1024 : 2048;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  let tier = (navigator.hardwareConcurrency || 8) <= 4 || memory <= 4 ? 1 : 0;
 
   const sdf = await loadSdf(opts.sdfUrl);
   const sdfTex = gl.createTexture();
@@ -291,6 +314,9 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
   const sky = program(gl, BAKE_VS, SKY_FS);
 
   let raf = 0, last = 0, start = 0, dead = false;
+  let active = performance.now(); // last scroll, resize or pointer move
+  let ticked = 0, skip = 12; // the first frames also pay for page load and shader setup
+  let ticks: number[] = [];
   let reveal = opts.reducedMotion ? 1 : 0;
   let shown = 0; // eased scroll position
   const pointer = { x: 0, y: 0, at: -1e9 };
@@ -299,7 +325,7 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
   let tone = "";
 
   const resize = () => {
-    const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.5);
+    const dpr = Math.min(devicePixelRatio || 1, TIERS[tier].dpr);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -322,9 +348,42 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     return 1;
   }
 
+  /** Watches the time between screen refreshes and lowers the quality when they come late. */
+  function keepsUp(now: number) {
+    const ms = ticked ? Math.min(700, now - ticked) : 0;
+    ticked = now;
+    if (!ms || document.hidden) return true;
+    if (skip > 0) {
+      skip--;
+      return true;
+    }
+    ticks.push(ms);
+    if (ticks.length < 30 && (ticks.length < 6 || ticks.reduce((a, b) => a + b, 0) < 1200)) return true;
+    const median = ticks.sort((a, b) => a - b)[ticks.length >> 1];
+    ticks = [];
+    if (median < SLOW_MS) return true;
+    if (median > HOPELESS_MS || tier === TIERS.length - 1) return false;
+    tier++;
+    skip = 4;
+    return true;
+  }
+
   function frame(now: number) {
     raf = 0;
     if (dead || !gl) return;
+    if (!opts.reducedMotion) {
+      if (!keepsUp(now)) {
+        dead = true;
+        opts.onTooSlow?.();
+        return;
+      }
+      const idle = now - active;
+      if (reveal >= 1 && idle > REST_AFTER_MS) {
+        ticked = 0;
+        return; // at rest: the last picture stays on screen
+      }
+      if (reveal >= 1 && idle > 1500 && now - last < IDLE_FRAME_MS - 4) return next();
+    }
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     start ||= now;
@@ -333,7 +392,10 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     const finale = opts.finale.getBoundingClientRect();
     const inStory = story.bottom > 0;
     const inFinale = finale.top < vh && finale.bottom > 0;
-    if (!inStory && !inFinale) return; // covered by opaque sections: stop drawing
+    if (!inStory && !inFinale) {
+      ticked = 0;
+      return; // covered by opaque sections: stop drawing
+    }
 
     // 0 at the top of the page, 1 when the last story step is centred
     const goal = inFinale ? 1 : progress(vh);
@@ -420,6 +482,7 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     gl.uniform1f(land.u("uNight"), night);
     gl.uniform1f(land.u("uLights"), lights);
     gl.uniform1f(land.u("uPx"), px);
+    gl.uniform1f(land.u("uShadow"), TIERS[tier].shadow);
     gl.uniform1f(land.u("uTime"), time);
     gl.uniform1i(land.u("uMap"), 0);
     gl.uniform1i(land.u("uCountry"), 1);
@@ -432,15 +495,21 @@ export async function mountDunes(canvas: HTMLCanvasElement, opts: DunesOptions):
     const nextTone = night > 0.45 ? "night" : sand > 0.3 ? "sand" : "drawing";
     if (nextTone !== tone) opts.onTone?.((tone = nextTone) as "drawing" | "sand" | "night");
 
-    if (!opts.reducedMotion) request();
+    if (!opts.reducedMotion) next();
   }
-  const request = () => {
+  const next = () => {
     if (!raf && !dead && !document.hidden) raf = requestAnimationFrame(frame);
+  };
+  const request = () => {
+    active = performance.now();
+    if (!raf) ticked = 0; // the pause was not a slow frame
+    next();
   };
   const onMove = (e: PointerEvent) => {
     pointer.x = e.clientX;
     pointer.y = e.clientY;
     pointer.at = performance.now();
+    if (!opts.reducedMotion) request();
   };
   const onLost = (e: Event) => {
     e.preventDefault();

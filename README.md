@@ -40,6 +40,8 @@ Environment variables are listed in `.env.example`. Set them in Vercel (project 
 
 `src/scene/dunes.ts` draws the fixed canvas behind the hero, story and contact sections (plain WebGL2, no library).
 `public/scene/ahmed.png` holds the distance field of the word أحمد, set in Aref Ruqaa Bold (SIL OFL).
-Story copy lives in `story` in `src/data/content.ts`. Without WebGL2 the page falls back to flat backgrounds,
+Story copy lives in `story` in `src/data/content.ts`. Without WebGL2 or a graphics card, or when the scene stays
+under 25 fps at its lowest quality, the page shows pictures of the landscape instead (`public/scene/still-*.webp`),
 and with reduced motion the scene only changes on scroll.
+The scene lowers its own quality when frames come late (`TIERS` in `dunes.ts`) and rests after 12 seconds without input.
 `public/scene/algeria.png` holds the distance to Algeria's border (Natural Earth, public domain) for the opening map.

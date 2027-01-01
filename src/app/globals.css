@@ -169,6 +169,53 @@
   .gl #dunes {
     opacity: 1;
   }
+  .still #dunes {
+    display: none;
+  }
+  /* weak machines get pictures of the landscape instead of the live one */
+  .still .hero,
+  .still .step,
+  .still .contact {
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  .still .hero {
+    background-image: url("/scene/still-drawing-wide.webp");
+    background-position: top center;
+  }
+  .still .step {
+    min-height: 100vh;
+  }
+  .still .step-1 {
+    min-height: 60vh;
+  }
+  .still .step-2 {
+    background-image: url("/scene/still-sand-wide.webp");
+    background-position: center;
+  }
+  .still .step-3 {
+    background-image: url("/scene/still-night-wide.webp");
+    background-position: center;
+  }
+  .still .contact {
+    background-image: linear-gradient(rgba(11, 16, 48, 0) 0, var(--night) min(90vh, 58vw)), url("/scene/still-finale-wide.webp");
+    background-size: 100% 100%, 100% auto;
+    background-position: top center;
+  }
+  @media (max-aspect-ratio: 1/1) {
+    .still .hero {
+      background-image: url("/scene/still-drawing-tall.webp");
+    }
+    .still .step-2 {
+      background-image: url("/scene/still-sand-tall.webp");
+    }
+    .still .step-3 {
+      background-image: url("/scene/still-night-tall.webp");
+    }
+    .still .contact {
+      background-image: linear-gradient(rgba(11, 16, 48, 0) 0, var(--night) min(90vh, 155vw)), url("/scene/still-finale-tall.webp");
+    }
+  }
 
   /* header */
   .site-header {
@@ -188,7 +235,11 @@
   .site-header[data-over-finale] {
     color: #fff;
   }
-  .site-header[data-over-finale] {
+  .still .site-header {
+    background: var(--bg);
+  }
+  .site-header[data-over-finale],
+  .still .site-header[data-over-finale] {
     background: var(--night);
   }
   .site-header .wrap {
@@ -272,6 +323,9 @@
   }
   .hero-side p {
     max-width: 30em;
+  }
+  .hero-side p + p {
+    margin-top: 0.75rem;
   }
   .actions {
     display: flex;
@@ -370,6 +424,36 @@
   .work-shot .logo {
     width: clamp(7rem, 15vw, 13rem);
     margin-block: clamp(3rem, 9vw, 9rem);
+  }
+  /* how the agent works, drawn instead of a screenshot because the real one is private */
+  .flow {
+    width: 100%;
+    max-width: 34rem;
+    margin-block: clamp(1rem, 3vw, 2.5rem);
+    color: #fff;
+  }
+  .flow li + li::before {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 2rem;
+    margin-left: 2rem;
+    background: var(--lamp);
+  }
+  .flow div {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 1rem 1.25rem;
+  }
+  .flow li:nth-child(2) div {
+    background: var(--lamp);
+    border-color: var(--lamp);
+    color: var(--night);
+  }
+  .flow strong {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
   .work-shot.is-ink img {
     filter: grayscale(1) contrast(1.15);
@@ -588,7 +672,12 @@
   }
   @media (min-width: 40rem) {
     .skills {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 64rem) {
+    .skills {
+      grid-template-columns: repeat(4, 1fr);
     }
   }
 
